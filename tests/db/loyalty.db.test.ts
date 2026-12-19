@@ -17,7 +17,6 @@ const U = {
   admin: '00000000-0000-0000-0000-0000000000ff',
 };
 let shopA = '';
-let shopB = '';
 const cards: { id: string; token: string; serial: string }[] = [];
 
 async function as<T = any>(uid: string | null, sql: string, params: unknown[] = []): Promise<T[]> {
@@ -68,7 +67,7 @@ describe('migrations & auth sync', () => {
 describe('onboarding', () => {
   it('owner creates a shop with defaults (5 stamps = free haircut, trial)', async () => {
     shopA = await rpc(U.ownerA, 'create_shop', `$1,$2,$3,$4`, ['Cut Lab', 'cut-lab', 'Youssef', 'كت لاب']);
-    shopB = await rpc(U.ownerB, 'create_shop', `$1,$2,$3`, ['Fade House', 'fade-house', 'Omar']);
+    await rpc(U.ownerB, 'create_shop', `$1,$2,$3`, ['Fade House', 'fade-house', 'Omar']);
     const lp = await one(U.ownerA, `select stamps_required, referral_bonus_stamps from loyalty_programs where shop_id=$1`, [shopA]);
     expect(lp).toMatchObject({ stamps_required: 5, referral_bonus_stamps: 1 });
     const sub = await one(U.ownerA, `select status, amount_egp from subscriptions where shop_id=$1`, [shopA]);

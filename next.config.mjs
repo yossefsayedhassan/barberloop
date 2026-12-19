@@ -6,7 +6,7 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
 ];
-export default {
+const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   images: { remotePatterns: [{ protocol: 'https', hostname: '**.supabase.co' }] },
@@ -17,3 +17,5 @@ export default {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
 };
+
+export default nextConfig;
