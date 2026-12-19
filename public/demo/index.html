@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BarberLoop demo</title>
+<meta name="claude:search" content="Interactive demo of BarberLoop, a QR stamp-card loyalty system for barbershops. Switch between the barber's phone scanner, the shop owner dashboard, the customer's loyalty card page and the platform admin. Dark ink and copper design, Arabic and English with right-to-left layout. Sends free Telegram updates. Works like a digital punch card or coffee-shop stamp card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--ink:#14130F;--ink8:#1D1B17;--ink7:#2A2722;--bone:#F5F0E6;--bone2:#ECE5D6;--cu:#C8743A;--cu6:#AE5F2A;--cu1:#F6E3D2;--mint:#2F8F6B;--mint1:#DDF1E8;--rose:#C2413A;--rose1:#F8DEDC;--mute:#5B564D;
+--bg:light-dark(#F5F0E6,#0C0B09);--card:light-dark(#fff,#1D1B17);--tx:light-dark(#14130F,#F5F0E6);--sub:light-dark(#5B564D,#A39D91);--line:light-dark(#14130F14,#F5F0E61a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.disp{font-family:Fraunces,'IBM Plex Sans Arabic',serif;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;transition:transform .12s,background .15s}
+button:active{transform:scale(.97)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+input,select{font:inherit;font-size:16px;width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:0 14px}
+label{display:block;font-size:14px;color:var(--sub);margin:12px 0 6px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--ink);color:var(--bone);padding:max(env(safe-area-inset-top),10px) 14px 0;position:sticky;top:0;z-index:5}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:1240px;margin:auto}
+.logo{display:flex;align-items:center;gap:8px;font:600 20px Fraunces,serif}
+.ghost{background:transparent;color:inherit;font-size:14px}.ghost:hover{background:#ffffff14}
+.tabs{display:flex;gap:4px;max-width:1240px;margin:8px auto 0;overflow-x:auto;scrollbar-width:none}
+.tabs button{background:transparent;color:#F5F0E6aa;border-radius:12px 12px 0 0;white-space:nowrap;font-size:14px;flex:none}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--tx);font-weight:600}
+.note{max-width:1240px;margin:10px auto 0;padding:0 14px;font-size:13px;color:var(--sub)}
+main{max-width:1240px;margin:auto;padding:14px 14px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 8px 24px -14px #14130F40}
+.btn-ink{background:var(--ink);color:var(--bone)}.btn-cu{background:var(--cu);color:#fff;box-shadow:0 14px 30px -16px var(--cu)}.btn-out{background:transparent;border:1px solid var(--line);color:inherit}
+.chip{display:inline-flex;align-items:center;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600}
+.stamps{display:flex;flex-wrap:wrap;gap:8px}
+.st{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);color:var(--sub);font-weight:600}
+.st.on{background:var(--cu);border-color:var(--cu);color:#fff;animation:pop .45s cubic-bezier(.2,.9,.3,1.2) both}
+.st.goal{border-style:dashed;border-color:var(--cu);color:var(--cu)}
+.st.sm{width:24px;height:24px;font-size:11px;border-width:1.5px}
+@keyframes pop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.1)}to{transform:none;opacity:1}}
+@keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sweep{from{transform:translateY(-100%)}to{transform:translateY(100%)}}
+.rise{animation:rise .3s ease-out both}
+</style>
+<header class="top">
+  <div class="bar">
+    <div class="logo"><svg width="28" height="28" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#C8743A"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#F5F0E6" stroke-width="2.6" stroke-dasharray="44 10" stroke-linecap="round"/><circle cx="16" cy="16" r="2.6" fill="#F5F0E6"/></svg>BarberLoop</div>
+    <div style="display:flex;gap:4px"><button class="ghost" id="reset"></button><button class="ghost" id="lang">English</button></div>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</header>
+<p class="note" id="note"></p>
+<main id="app"></main>
+
+<style>
+/* scanner */
+.phone{max-width:430px;margin:auto;background:var(--ink);color:var(--bone);border-radius:32px;padding:18px;min-height:640px;display:flex;flex-direction:column}
+.view{position:relative;aspect-ratio:4/3;border-radius:24px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2A2722,#0C0B09)}
+.frame{position:absolute;inset:14% 22%;border:2px solid #F5F0E6cc;border-radius:22px;overflow:hidden}
+.frame i{position:absolute;inset:0;height:50%;background:linear-gradient(transparent,#C8743A55,transparent);animation:sweep 2s ease-in-out infinite alternate}
+.deck{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}
+.mini{flex:none;scroll-snap-align:start;width:150px;background:var(--bone);color:var(--ink);border-radius:14px;padding:10px;text-align:start;min-height:auto}
+.mini small{display:block;color:var(--mute);font-size:11px}
+.sheet{background:var(--bone);color:var(--ink);border-radius:26px 26px 18px 18px;padding:20px;margin:-4px -6px -6px;flex:1;display:flex;flex-direction:column}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:290px;margin:16px auto 0;direction:ltr}
+.pad button{height:64px;background:var(--ink8);color:var(--bone);font-size:24px;border-radius:18px}
+.dots{display:flex;gap:12px;justify-content:center;direction:ltr;margin-top:18px}.dots span{width:15px;height:15px;border-radius:50%;background:#F5F0E633}.dots span.on{background:var(--cu)}
+.flash{display:flex;gap:10px;align-items:center;border-radius:16px;padding:12px 14px;font-weight:600;margin-bottom:14px;animation:pop .4s both}
+.res{list-style:none;margin:8px 0 0;padding:0;background:var(--ink8);border-radius:14px;overflow:hidden}
+.res button{width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;color:var(--bone);border-radius:0;text-align:start;padding:10px 14px;border-bottom:1px solid #F5F0E61a}
+.wa{margin-top:12px;font-size:12px;background:#0c0b09;border-radius:12px;padding:10px 12px;color:#F5F0E6bb}
+</style>
+
+<style>
+/* dashboard */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.stat{position:relative;overflow:hidden}.stat::before{content:'';position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:var(--c,var(--ink))}
+.stat b{display:block;font:700 32px Fraunces,serif;margin-top:6px}
+.stat span{font-size:14px;color:var(--sub)}
+.two{display:grid;gap:14px;grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-top:14px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars{display:flex;align-items:flex-end;gap:5px;height:150px;direction:ltr}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;font-size:10px;color:var(--sub)}
+.bars i{display:block;width:100%;background:var(--tx);opacity:.8;border-radius:5px 5px 0 0;min-height:3px}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 12px}.sub button{background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:14px;min-height:38px}.sub button.on{background:var(--ink);color:var(--bone)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:start;color:var(--sub);font-weight:500;padding:10px;border-bottom:1px solid var(--line)}td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.qrs{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.pcard{display:flex;aspect-ratio:85.6/54;background:#F5F0E6;color:#14130F;border-radius:12px;overflow:hidden;border:1px solid #14130F1a;position:relative}
+.pcard .l{flex:1;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between}
+.pcard .r{width:38%;background:#fff;display:grid;place-items:center;padding:8px;font:11px monospace}
+.pcard .r svg{width:100%;height:auto}
+.pcard::after{content:'';position:absolute;inset-block:0;inset-inline-start:0;width:5px;background:var(--cu)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--sub)}.stack td:empty{display:none}}
+</style>
+
+<style>
+/* customer page */
+.cust{max-width:440px;margin:auto;background:var(--ink);border-radius:30px;padding:18px;color:var(--bone)}
+.cust .face{background:var(--bone);color:var(--ink);border-radius:24px;padding:22px;position:relative;overflow:hidden}
+.cust .face::before{content:'';position:absolute;width:180px;height:180px;border-radius:50%;background:var(--cu);opacity:.14;inset-inline-end:-60px;top:-60px}
+.prog{height:8px;border-radius:9px;background:#14130F1a;margin-top:18px;overflow:hidden}.prog i{display:block;height:100%;background:var(--cu);border-radius:9px;transition:width .5s}
+.code{direction:ltr;background:var(--ink);color:var(--bone);padding:6px 12px;border-radius:10px;font:600 18px monospace;letter-spacing:.15em}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const T={
+ ar:{lang:'English',reset:'إعادة الضبط',tabs:['الماسح (الحلاق)','لوحة المالك','صفحة العميل','إدارة المنصة'],
+  note:'نسخة تجريبية تفاعلية ببيانات نموذجية محفوظة في متصفحك. التطبيق الحقيقي يعمل على Supabase. رمز الماسح: 1234',
+  pin:'أدخل رمز المحل',pinWrong:'رمز غير صحيح',point:'المس كارت لمحاكاة المسح، أو صوّر كود QR مطبوع',photo:'تصوير كارت QR',
+  tapCard:'كروت أمامك على الكاونتر',search:'بحث',searchPh:'الاسم أو الموبايل أو الكود أو BL-رقم',reg:'تسجيل عميل جديد',newCard:'كارت جديد — سجّل العميل',
+  name:'الاسم بالكامل',phone:'رقم الموبايل',ref:'رشّحه (موبايل أو كود أو رقم كارت) — اختياري',save:'حفظ',cancel:'إلغاء',next:'مسح التالي',
+  add:'＋1 إضافة ختم',redeem:'★ استبدال الخدمة المجانية',added:'تمت إضافة الختم',redeemed:'تم استبدال المكافأة',ready:'الخدمة المجانية متاحة!',
+  of:(a,b)=>`${a} من ${b} أختام`,rem:n=>`باقي ${n} للخدمة المجانية`,visits:'الزيارات',member:'عضو',
+  e:{dup:s=>`تم الختم منذ لحظات — تم منع التكرار (${s} ث)`,nf:'هذا الكارت لا يتبع محلك.',inactive:'الكارت موقوف أو تم استبداله.',exists:'يوجد عميل بنفس الرقم.',phone:'أدخل رقم موبايل مصري صحيح.',refnf:'المُرشِّح غير موجود.',susp:'المحل موقوف من إدارة المنصة.',noqr:'لم يتم العثور على كود QR في الصورة.',name:'أدخل الاسم.'},
+  waMock:'تيليجرام (وضع تجريبي — لم يُرسل)',waStamp:(n,a,b)=>`أهلاً ${n}، تم إضافة ختم ✂️ رصيدك ${a}/${b}.`,waRef:(n,f,k)=>`${n}، صديقك ${f} زارنا! حصلت على ${k} ختم مكافأة 🎁`,waRemind:n=>`وحشتنا يا ${n}! بقالك 30 يوم — احجز حلاقتك الجاية 💈`,
+  ov:'نظرة عامة',cus:'العملاء',cards:'كروت QR',team:'الفريق',set:'الإعدادات',wa:'سجل تيليجرام',
+  sToday:'زيارات اليوم',sCus:'العملاء',sStamps:'الأختام الممنوحة',sRed:'المكافآت المستبدلة',sReady:'مكافآت في الانتظار',sAway:'غائبون +30 يوم',sActive:'كروت مفعّلة',sStock:'كروت في المخزون',
+  last14:'الزيارات — آخر 14 يوم',topRef:'أكثر المُرشِّحين',last:'آخر زيارة',stamps:'الأختام',refBy:'رشّحه',gen:'إنشاء كروت',qty:'العدد',status:'الحالة',serial:'الرقم',cust:'العميل',deact:'إيقاف',
+  rules:'قواعد الولاء',req:'عدد الأختام للخدمة المجانية',bonus:'أختام مكافأة الترشيح',dupw:'مدة منع التكرار (ثانية)',reward:'اسم المكافأة',waOn:'إرسال رسائل تيليجرام للعملاء المرتبطين',runRem:'تشغيل تذكير الـ30 يوم الآن',remDone:n=>`تم وضع ${n} تذكير في الطابور`,saved:'تم الحفظ',
+  role:'الدور',owner:'مالك',barber:'حلاق',manager:'مدير',addEmp:'إضافة',pick:'اختر العميل',yourCard:'كارت الولاء الخاص بك',freeReady:'خدمتك المجانية جاهزة — اعرض هذا الكارت عند الكاشير.',
+  tgC:'✈︎ وصّلني أختامي على تيليجرام',referT:'رشّح صديق',referB:(k,c)=>`صديقك يذكر كودك ${c} في أول زيارة — وتحصل على ${k} ختم مكافأة.`,hist:'سجل الزيارات',visit:'زيارة',bonusV:'مكافأة ترشيح',unassigned:'هذا الكارت غير مفعّل بعد.',
+  shops:'المحلات',plans:'الباقات والأسعار',suspend:'إيقاف',activate:'تفعيل',mrr:'الإيراد الشهري',tShops:'المحلات',tActive:'نشطة',tScans:'عمليات المسح',price:'السعر ج.م/شهر',setup:'رسوم التجهيز',none:'لا يوجد شيء بعد.',sample:'بيانات نموذجية'},
+ en:{lang:'العربية',reset:'Reset demo',tabs:['Scanner (barber)','Owner dashboard','Customer page','Platform admin'],
+  note:'Interactive demo with sample data kept in your browser. The real app runs on Supabase. Scanner PIN: 1234',
+  pin:'Enter shop PIN',pinWrong:'Wrong PIN',point:'Tap a card to simulate a scan, or photograph a printed QR',photo:'Photograph a QR card',
+  tapCard:'Cards on the counter',search:'Search',searchPh:'Name, phone, code or BL-number',reg:'Register new customer',newCard:'New card — register the client',
+  name:'Full name',phone:'Mobile number',ref:'Referred by (phone, code or card #) — optional',save:'Save',cancel:'Cancel',next:'Scan next',
+  add:'＋1 Add stamp',redeem:'★ Redeem free service',added:'Stamp added',redeemed:'Reward redeemed',ready:'Free service unlocked!',
+  of:(a,b)=>`${a} of ${b} stamps`,rem:n=>`${n} more to a free service`,visits:'Visits',member:'Member',
+  e:{dup:s=>`Stamped moments ago — duplicate prevented (${s}s)`,nf:'This card does not belong to your shop.',inactive:'Card deactivated or replaced.',exists:'A customer with this phone exists.',phone:'Enter a valid Egyptian mobile.',refnf:'Referrer not found.',susp:'Shop suspended by the platform admin.',noqr:'No QR code found in the photo.',name:'Enter the name.'},
+  waMock:'Telegram (mock mode — not sent)',waStamp:(n,a,b)=>`Hi ${n}, stamp added ✂️ You're at ${a}/${b}.`,waRef:(n,f,k)=>`${n}, your friend ${f} visited! You earned ${k} bonus stamp 🎁`,waRemind:n=>`We miss you ${n}! It's been 30 days — book your next cut 💈`,
+  ov:'Overview',cus:'Customers',cards:'QR cards',team:'Team',set:'Settings',wa:'Telegram log',
+  sToday:'Today’s visits',sCus:'Customers',sStamps:'Stamps given',sRed:'Rewards redeemed',sReady:'Rewards waiting',sAway:'Away 30+ days',sActive:'Active cards',sStock:'Cards in stock',
+  last14:'Visits — last 14 days',topRef:'Top referrers',last:'Last visit',stamps:'Stamps',refBy:'Referred by',gen:'Generate cards',qty:'Quantity',status:'Status',serial:'Serial',cust:'Customer',deact:'Deactivate',
+  rules:'Loyalty rules',req:'Stamps for a free service',bonus:'Referral bonus stamps',dupw:'Duplicate-scan window (seconds)',reward:'Reward name',waOn:'Send Telegram messages to connected customers',runRem:'Run 30-day reminders now',remDone:n=>`${n} reminders queued`,saved:'Saved',
+  role:'Role',owner:'Owner',barber:'Barber',manager:'Manager',addEmp:'Add',pick:'Choose customer',yourCard:'Your loyalty card',freeReady:'Your free service is ready — show this card at the counter.',
+  tgC:'✈︎ Get my stamps on Telegram',referT:'Bring a friend',referB:(k,c)=>`Your friend gives your code ${c} on their first visit — you get ${k} bonus stamp.`,hist:'Visit history',visit:'Visit',bonusV:'Referral bonus',unassigned:'This card isn’t activated yet.',
+  shops:'Shops',plans:'Plans & pricing',suspend:'Suspend',activate:'Activate',mrr:'MRR',tShops:'Shops',tActive:'Active',tScans:'Scans',price:'Price EGP/mo',setup:'Setup fee',none:'Nothing here yet.',sample:'Sample data'}
+};
+const DAY=864e5,now=()=>Date.now();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const b=crypto.getRandomValues(new Uint8Array(n));b.forEach(x=>s+=a[x%32]);return s};
+const tok=()=>{const b=crypto.getRandomValues(new Uint8Array(18));return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')};
+const normPhone=r=>{let d=String(r||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^0-9+]/g,'');if(/^\+[1-9]\d{7,14}$/.test(d))return d;d=d.replace(/\+/g,'');if(/^01[0125]\d{8}$/.test(d))return '+20'+d.slice(1);if(/^201[0125]\d{8}$/.test(d))return '+'+d;return null};
+const mask=p=>p.slice(0,5)+'•••'+p.slice(-3);
+
+function seed(){
+  const names=['Ahmed Samir','Mostafa Adel','Karim Nabil','Omar Fathy','Youssef Hany','Mahmoud Ali','Hassan Tarek','Ziad Emad','Seif Ashraf','Amr Gamal'];
+  const s={shop:{name:'Cut Lab',name_ar:'كت لاب',status:'active'},lp:{req:5,bonus:1,dup:30,reward:'Free haircut',reward_ar:'حلاقة مجانية'},wa:true,
+    customers:[],cards:[],visits:[],redemptions:[],referrals:[],outbox:[],
+    team:[{name:'Youssef',phone:'+201001112233',role:'owner'},{name:'Karim',phone:'+201001112244',role:'barber'}],
+    shops:[{name:'Cut Lab',city:'Maadi',status:'active',plan:'Pro',amt:600},{name:'Fade House',city:'Nasr City',status:'active',plan:'Starter',amt:450},{name:'Salon Lamar',city:'Zamalek',status:'inactive',plan:'Starter',amt:0}],
+    plans:[{code:'starter',name:'Starter',name_ar:'الأساسية',price:450,setup:300},{code:'pro',name:'Pro',name_ar:'الاحترافية',price:600,setup:300}],
+    serial:0,seenCust:null};
+  for(let i=0;i<14;i++)s.cards.push({id:i+1,token:tok(),serial:'BL-'+String(++s.serial).padStart(5,'0'),status:'unassigned',cid:null});
+  names.forEach((n,i)=>{
+    const c={id:'c'+i,name:n,phone:'+2010'+String(10000000+i*7351).slice(0,8),code:rnd(6),stamps:0,visits:0,red:0,last:null,refBy:null,created:now()-40*DAY};
+    s.customers.push(c);const k=s.cards[i];k.status='active';k.cid=c.id;
+    const n2=[3,4,1,5,2,0,6,2,1,3][i];
+    for(let j=0;j<n2;j++){const t=now()-((n2-j)*3+i%4)*DAY+3600e3;s.visits.push({cid:c.id,at:t,n:1,src:'scan'});c.stamps++;c.visits++;c.last=t}
+  });
+  s.customers[1].refBy='c0';s.referrals.push({from:'c0',to:'c1',status:'qualified'});s.customers[0].stamps++;s.visits.push({cid:'c0',at:now()-20*DAY,n:1,src:'referral_bonus'});
+  s.customers[6].stamps=1;s.customers[6].red=1;s.redemptions.push({cid:'c6',at:now()-4*DAY});
+  s.customers[5].last=now()-41*DAY;s.customers[5].visits=2;s.customers[5].stamps=2;
+  return s;
+}
+let S,L='ar',tab=0,dsub='ov',sc={unlocked:false,pin:'',view:'scan'};
+const KEY='barberloop-demo-v1';
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,L,tab}))}catch(e){}};
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.S){S=j.S;L=j.L||'ar';tab=j.tab||0;return}}catch(e){}S=seed()}
+const t=()=>T[L];
+const C=id=>S.customers.find(c=>c.id===id);
+
+/* ---------- loyalty engine (mirrors the Postgres RPCs) ---------- */
+function enqueue(c,kind,txt){if(!S.wa)return;S.outbox.unshift({at:now(),to:c.phone,kind,txt,status:'mocked'});if(S.outbox.length>40)S.outbox.pop()}
+function addStamp(cid){
+  if(S.shop.status!=='active')throw t().e.susp;
+  const c=C(cid);
+  if(c.last&&S.lp.dup>0&&now()-c.last<S.lp.dup*1000)throw t().e.dup(Math.ceil((S.lp.dup*1000-(now()-c.last))/1000));
+  c.stamps++;c.visits++;c.last=now();S.visits.push({cid,at:now(),n:1,src:'scan'});
+  if(c.visits===1){const r=S.referrals.find(r=>r.to===cid&&r.status==='pending');
+    if(r&&S.lp.bonus>0){const f=C(r.from);f.stamps+=S.lp.bonus;S.visits.push({cid:f.id,at:now(),n:S.lp.bonus,src:'referral_bonus'});r.status='qualified';enqueue(f,'referral',t().waRef(f.name.split(' ')[0],c.name.split(' ')[0],S.lp.bonus))}}
+  enqueue(c,'stamp',t().waStamp(c.name.split(' ')[0],c.stamps,S.lp.req));
+}
+function redeem(cid){if(S.shop.status!=='active')throw t().e.susp;const c=C(cid);if(c.stamps<S.lp.req)return;c.stamps-=S.lp.req;c.red++;S.redemptions.push({cid,at:now()})}
+function register(name,phone,cardTok,ref){
+  if(S.shop.status!=='active')throw t().e.susp;
+  name=String(name).trim();if(name.length<2)throw t().e.name;
+  const p=normPhone(phone);if(!p)throw t().e.phone;
+  if(S.customers.some(c=>c.phone===p))throw t().e.exists;
+  let from=null;if(ref&&ref.trim()){const k=ref.trim().toUpperCase(),rp=normPhone(ref);
+    from=S.customers.find(c=>c.code===k||c.phone===rp)||C((S.cards.find(x=>x.serial===k)||{}).cid);if(!from)throw t().e.refnf}
+  const c={id:'c'+Date.now(),name,phone:p,code:rnd(6),stamps:0,visits:0,red:0,last:null,refBy:from?from.id:null,created:now()};
+  S.customers.push(c);if(cardTok){const k=S.cards.find(x=>x.token===cardTok);k.status='active';k.cid=c.id}
+  if(from)S.referrals.push({from:from.id,to:c.id,status:'pending'});return c;
+}
+function reminders(){let n=0;S.customers.forEach(c=>{if(c.last&&now()-c.last>30*DAY&&!(c.reminded>c.last)){enqueue(c,'reminder',t().waRemind(c.name.split(' ')[0]));c.reminded=now();n++}});return n}
+
+/* ---------- shared bits ---------- */
+const stampRow=(cur,req,sm)=>{let h='<div class="stamps">';const f=Math.min(cur,req);for(let i=0;i<req;i++)h+=`<span class="st ${sm?'sm':''} ${i<f?'on':i===req-1?'goal':''}" style="animation-delay:${i*40}ms">${i<f?'✓':i===req-1?'★':i+1}</span>`;if(cur>req)h+=`<span class="chip" style="background:var(--cu1);color:var(--cu6)">+${cur-req}</span>`;return h+'</div>'};
+const fmtD=ts=>ts?new Intl.DateTimeFormat(L==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'short'}).format(ts):'—';
+const num=n=>new Intl.NumberFormat(L==='ar'?'ar-EG':'en-EG').format(n);
+const egp=n=>new Intl.NumberFormat(L==='ar'?'ar-EG':'en-EG',{style:'currency',currency:'EGP',maximumFractionDigits:0}).format(n);
+const shopName=()=>L==='ar'?S.shop.name_ar:S.shop.name;
+const qrSvg=(text,cell=3)=>{if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:cell,margin:0,scalable:true})};
+const cardUrl=k=>`https://barberloop.app/c/${k.token}`;
+
+/* ---------- scanner ---------- */
+function scanner(){
+  const d=t();
+  if(!sc.unlocked)return `<div class="phone rise" style="align-items:center;justify-content:center;text-align:center">
+    <div class="disp" style="font-size:15px;opacity:.6">${esc(shopName())}</div><h2 style="font-size:28px;margin-top:4px">${d.pin}</h2>
+    <div class="dots">${[0,1,2,3].map(i=>`<span class="${i<sc.pin.length?'on':''}"></span>`).join('')}</div>
+    <p style="height:22px;color:#e88;font-size:14px">${sc.err||''}</p>
+    <div class="pad">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-pin="${k}">${k}</button>`:'<span></span>').join('')}</div></div>`;
+  const hdr=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div><div style="font-size:12px;opacity:.55">Karim · ${d.barber}</div><div class="disp" style="font-size:20px">${esc(shopName())}</div></div><button class="ghost" data-act="lock">🔒</button></div>`;
+  const v=sc.view;
+  if(v==='scan'){
+    const counter=S.cards.filter(k=>k.status!=='replaced').slice(0,14);
+    return `<div class="phone rise">${hdr}
+      <div class="view"><div class="frame"><i></i></div><div style="position:absolute;inset:auto 0 12px;text-align:center;font-size:13px;opacity:.75;padding:0 10px">${d.point}</div></div>
+      <div style="font-size:13px;opacity:.6;margin:14px 2px 6px">${d.tapCard}</div>
+      <div class="deck">${counter.map(k=>{const c=C(k.cid);return `<button class="mini" data-scan="${k.token}"><small>${k.serial}</small><b style="font-size:14px">${c?esc(c.name):'—'}</b><small>${c?d.of(c.stamps,S.lp.req):(L==='ar'?'غير مسجّل':'unassigned')}</small></button>`}).join('')}</div>
+      <label class="btn-cu" style="display:flex;align-items:center;justify-content:center;border-radius:14px;min-height:48px;margin:4px 0 0;color:#fff;cursor:pointer">📷 ${d.photo}<input type="file" accept="image/*" capture="environment" id="photo" hidden></label>
+      <form id="sf" style="display:flex;gap:8px;margin-top:12px"><input id="sq" placeholder="${d.searchPh}" style="background:var(--ink8);color:var(--bone);border-color:#F5F0E61a"><button class="btn-out" style="color:var(--bone)">${d.search}</button></form>
+      <ul class="res" id="sr" ${sc.results?'':'hidden'}>${(sc.results||[]).map(c=>`<li><button data-open="${c.id}"><span>${esc(c.name)}<br><small style="opacity:.5" dir="ltr">${mask(c.phone)} · ${c.code}</small></span><span class="chip" style="background:#C8743A33;color:#E3A877">${c.stamps}/${S.lp.req}</span></button></li>`).join('')||`<li style="padding:12px;opacity:.6">${d.none}</li>`}</ul>
+      <button class="btn-out" style="color:var(--bone);margin-top:12px" data-act="newreg">＋ ${d.reg}</button>
+    </div>`}
+  if(v==='cust'){const c=C(sc.cid),k=S.cards.find(x=>x.cid===c.id&&x.status==='active'),ready=c.stamps>=S.lp.req;
+    return `<div class="phone">${hdr}<div class="sheet rise">
+      ${sc.flash?`<div class="flash" style="background:${sc.flash==='s'?'var(--mint1)':'var(--cu1)'};color:${sc.flash==='s'?'var(--mint)':'var(--cu6)'}">✓ ${sc.flash==='s'?d.added:d.redeemed}</div>`:''}
+      <div style="font-size:12px;color:var(--mute)">${d.member} · ${c.code}${k?' · '+k.serial:''}</div>
+      <h2 style="font-size:30px;margin-top:2px">${esc(c.name)}</h2><div style="font-size:14px;color:var(--mute)" dir="ltr">${mask(c.phone)}</div>
+      <div class="card" style="margin-top:16px;background:#fff;color:var(--ink)">${stampRow(c.stamps,S.lp.req)}
+        <div style="display:flex;justify-content:space-between;margin-top:12px"><b>${d.of(Math.min(c.stamps,S.lp.req),S.lp.req)}</b><span style="color:var(--mute);font-size:14px">${d.visits}: ${c.visits}</span></div>
+        <div style="font-size:14px;margin-top:4px;${ready?'color:var(--cu6);font-weight:600':'color:var(--mute)'}">${ready?d.ready:d.rem(S.lp.req-c.stamps)}</div></div>
+      ${sc.err?`<p style="color:var(--rose);font-size:14px;margin:10px 0 0">${esc(sc.err)}</p>`:''}
+      <div style="margin-top:auto;display:grid;gap:10px;padding-top:18px">
+        ${ready?`<button class="btn-cu" style="height:56px;font-size:18px" data-act="redeem">${d.redeem}</button>`:''}
+        ${sc.flash!=='s'?`<button class="btn-ink" style="height:56px;font-size:18px" data-act="stamp">${d.add}</button>`:''}
+        <button class="btn-out" data-act="back">${d.next}</button></div>
+      ${S.outbox[0]&&sc.flash&&S.wa?`<div class="wa" style="background:var(--ink);"><b>${d.waMock}</b><br>${esc(S.outbox[0].txt)}</div>`:''}
+    </div></div>`}
+  if(v==='reg'){const k=S.cards.find(x=>x.token===sc.card);
+    return `<div class="phone">${hdr}<form class="sheet rise" id="rf"><div style="font-size:12px;color:var(--mute)">${k?k.serial:''}</div><h2 style="font-size:24px">${k?d.newCard:d.reg}</h2>
+      <label>${d.name}</label><input id="rn" required minlength="2" maxlength="120">
+      <label>${d.phone}</label><input id="rp" dir="ltr" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" required>
+      <label>${d.ref}</label><input id="rr" dir="ltr" maxlength="40">
+      <p style="color:var(--rose);font-size:14px;min-height:20px">${esc(sc.err||'')}</p>
+      <div style="display:flex;gap:10px;margin-top:auto"><button type="button" class="btn-out" style="flex:1" data-act="back">${d.cancel}</button><button class="btn-ink" style="flex:2">${d.save}</button></div></form></div>`}
+  if(v==='err')return `<div class="phone" style="align-items:center;justify-content:center;text-align:center;gap:18px">${hdr}<div style="margin:auto;display:grid;gap:18px;justify-items:center"><span style="width:64px;height:64px;border-radius:50%;background:#C2413A33;color:#f08;display:grid;place-items:center;font-size:30px;color:#e77">!</span><p style="font-size:18px;max-width:280px">${esc(sc.err)}</p><button class="btn-cu" data-act="back">${d.next}</button></div></div>`;
+}
+function scanToken(text){
+  const m=String(text).match(/\/c\/([A-Za-z0-9_-]{20,64})/);const tk=m?m[1]:text;
+  const k=S.cards.find(x=>x.token===tk);sc.err='';sc.flash=null;
+  if(!k){sc.view='err';sc.err=t().e.nf;return}
+  if(k.status==='unassigned'){sc.view='reg';sc.card=k.token;return}
+  if(k.status!=='active'){sc.view='err';sc.err=t().e.inactive;return}
+  sc.view='cust';sc.cid=k.cid;
+}
+
+/* ---------- owner dashboard ---------- */
+function dash(){
+  const d=t();const subs=[['ov',d.ov],['cus',d.cus],['cards',d.cards],['team',d.team],['set',d.set]];
+  let h=`<h1 style="font-size:36px">${esc(shopName())}</h1><div class="sub">${subs.map(([k,l])=>`<button class="${dsub===k?'on':''}" data-sub="${k}">${l}</button>`).join('')}</div>`;
+  const today=new Date();today.setHours(0,0,0,0);
+  if(dsub==='ov'){
+    const st=[[d.sToday,S.visits.filter(v=>v.src==='scan'&&v.at>=today.getTime()).length,'var(--cu)'],[d.sCus,S.customers.length],[d.sStamps,S.visits.reduce((a,v)=>a+v.n,0)],[d.sRed,S.redemptions.length,'var(--mint)'],
+      [d.sReady,S.customers.filter(c=>c.stamps>=S.lp.req).length,'var(--cu)'],[d.sAway,S.customers.filter(c=>c.last&&now()-c.last>30*DAY).length],[d.sActive,S.cards.filter(k=>k.status==='active').length],[d.sStock,S.cards.filter(k=>k.status==='unassigned').length]];
+    const days=[...Array(14)].map((_,i)=>{const s=today.getTime()-(13-i)*DAY;return{d:new Date(s).getDate(),n:S.visits.filter(v=>v.src==='scan'&&v.at>=s&&v.at<s+DAY).length}});
+    const mx=Math.max(1,...days.map(x=>x.n));
+    const refs={};S.referrals.filter(r=>r.status==='qualified').forEach(r=>refs[r.from]=(refs[r.from]||0)+1);
+    h+=`<div class="grid">${st.map(([l,v,c])=>`<div class="card stat" style="--c:${c||'var(--tx)'}"><span>${l}</span><b>${num(v)}</b></div>`).join('')}</div>
+    <div class="two"><div class="card"><div style="color:var(--sub);font-size:14px;margin-bottom:12px">${d.last14}</div><div class="bars">${days.map(x=>`<div><span>${x.n||''}</span><i style="height:${x.n/mx*100}%"></i>${x.d}</div>`).join('')}</div></div>
+    <div class="card"><div style="color:var(--sub);font-size:14px;margin-bottom:10px">${d.topRef}</div>${Object.entries(refs).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,n],i)=>`<div style="display:flex;justify-content:space-between;padding:6px 0"><span>${i+1}. ${esc(C(id).name)}</span><b>${n}</b></div>`).join('')||d.none}
+    <div style="color:var(--sub);font-size:14px;margin:18px 0 8px">${d.wa}</div>${S.outbox.slice(0,4).map(m=>`<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--line)"><span class="chip" style="background:var(--bone2);color:var(--mute)">mocked</span> ${esc(m.txt)}</div>`).join('')||`<div style="font-size:13px;color:var(--sub)">${d.none}</div>`}</div></div>`}
+  if(dsub==='cus'){
+    const rows=[...S.customers].sort((a,b)=>(b.last||0)-(a.last||0));
+    h+=`<div class="card"><table class="stack"><thead><tr><th>${d.cust}</th><th>${d.stamps}</th><th>${d.visits}</th><th>${d.sRed}</th><th>${d.last}</th><th>${d.refBy}</th></tr></thead><tbody>${rows.map(c=>`<tr><td><b>${esc(c.name)}</b><br><small style="color:var(--sub)" dir="ltr">${mask(c.phone)} · ${c.code}</small></td><td>${stampRow(c.stamps,S.lp.req,1)}</td><td>${c.visits}</td><td>${c.red}</td><td>${fmtD(c.last)}</td><td>${c.refBy?esc(C(c.refBy).name):'—'}</td></tr>`).join('')}</tbody></table></div>`}
+  if(dsub==='cards'){
+    h+=`<form class="card" id="gf" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div style="width:110px"><label style="margin-top:0">${d.qty}</label><input id="gq" type="number" min="1" max="24" value="4"></div><button class="btn-cu">${d.gen}</button></form>
+    <p style="font-size:13px;color:var(--sub)">${L==='ar'?'صوّر أي كارت من دول بموبايل تاني من تبويب الماسح ← «تصوير كارت QR».':'Photograph any of these with the Scanner tab → “Photograph a QR card”.'}</p>
+    <div class="qrs">${S.cards.slice().reverse().map(k=>{const c=C(k.cid);const col={unassigned:'var(--bone2)',active:'var(--mint1)',replaced:'var(--cu1)',deactivated:'var(--rose1)'}[k.status];
+      return `<div><div class="pcard"><div class="l"><div><b class="disp" style="font-size:17px">${esc(S.shop.name)}</b><div style="font-size:11px;color:#5B564D">${esc(S.shop.name_ar)}</div></div>
+      <div style="display:flex;gap:4px">${[...Array(S.lp.req)].map((_,i)=>`<span style="width:12px;height:12px;border-radius:50%;border:1.5px solid #C8743A;${i===S.lp.req-1?'background:#C8743A':''}"></span>`).join('')}</div>
+      <div style="font-size:10px;color:#5B564D">${L==='ar'?`${S.lp.req} زيارات = خدمة مجانية`:`${S.lp.req} visits = 1 free service`}</div></div><div class="r">${qrSvg(cardUrl(k))}<span>${k.serial}</span></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px"><span><span class="chip" style="background:${col};color:#14130F">${k.status}</span> ${c?esc(c.name):''}</span>${['active','unassigned'].includes(k.status)?`<button class="btn-out" style="min-height:34px;font-size:12px" data-deact="${k.id}">${d.deact}</button>`:''}</div></div>`}).join('')}</div>`}
+  if(dsub==='team'){
+    h+=`<div class="card"><table><thead><tr><th>${d.name}</th><th>${d.phone}</th><th>${d.role}</th></tr></thead><tbody>${S.team.map(m=>`<tr><td><b>${esc(m.name)}</b></td><td dir="ltr">${m.phone}</td><td>${d[m.role]}</td></tr>`).join('')}</tbody></table>
+    <form id="tf" style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-top:14px;align-items:end"><input id="tn" placeholder="${d.name}" required><input id="tp" dir="ltr" placeholder="01xxxxxxxxx" required><select id="tr"><option value="barber">${d.barber}</option><option value="manager">${d.manager}</option></select><button class="btn-cu">${d.addEmp}</button></form><p id="terr" style="color:var(--rose);font-size:14px"></p></div>`}
+  if(dsub==='set'){
+    h+=`<div class="two" style="margin-top:0"><form class="card" id="lf"><h3>${d.rules}</h3>
+      <label>${d.req}</label><input id="l1" type="number" min="1" max="50" value="${S.lp.req}">
+      <label>${d.bonus}</label><input id="l2" type="number" min="0" max="10" value="${S.lp.bonus}">
+      <label>${d.dupw}</label><input id="l3" type="number" min="0" max="86400" value="${S.lp.dup}">
+      <label>${d.reward}</label><input id="l4" value="${esc(L==='ar'?S.lp.reward_ar:S.lp.reward)}">
+      <button class="btn-ink" style="margin-top:14px">${d.save}</button> <span id="lok" style="color:var(--mint);font-size:14px"></span></form>
+      <div class="card"><h3>Telegram</h3><label style="display:flex;gap:10px;align-items:center;color:var(--tx)"><input type="checkbox" id="wa" ${S.wa?'checked':''} style="width:22px;height:22px;accent-color:var(--cu)">${d.waOn}</label>
+      <button class="btn-out" style="margin-top:12px;width:100%" data-act="remind">${d.runRem}</button><p id="rok" style="font-size:14px;color:var(--mint)"></p>
+      <p style="font-size:13px;color:var(--sub)">${L==='ar'?'في الإنتاج: بوت تيليجرام مجاني. العميل يضغط «وصّلني أختامي على تيليجرام» من صفحة الكارت. بدون توكن البوت تُسجّل الرسائل «mocked» — لا يدّعي النظام أبدًا أنها أُرسلت.':'In production: a free Telegram bot. Customers tap “Get my stamps on Telegram” on their card page. Without a bot token messages are logged as “mocked” — the system never claims they were sent.'}</p></div></div>`}
+  return h+`<p style="font-size:12px;color:var(--sub);margin-top:18px">${d.sample}</p>`;
+}
+
+/* ---------- customer page ---------- */
+function custPage(){
+  const d=t();const id=S.seenCust||S.customers[0].id;const c=C(id);const req=S.lp.req,f=Math.min(c.stamps,req),ready=c.stamps>=req;
+  const hist=S.visits.filter(v=>v.cid===id).sort((a,b)=>b.at-a.at).slice(0,10);
+  const q=S.referrals.filter(r=>r.from===id&&r.status==='qualified').length;
+  return `<div style="max-width:440px;margin:0 auto 12px"><label style="margin-top:0">${d.pick}</label><select id="pc">${S.customers.map(x=>`<option value="${x.id}" ${x.id===id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+  <div class="cust rise"><div style="display:flex;align-items:center;gap:10px;margin:2px 4px 14px"><span style="width:40px;height:40px;border-radius:12px;background:var(--cu);display:grid;place-items:center;font:600 18px Fraunces,serif">${esc(shopName()[0])}</span><b class="disp" style="font-size:19px">${esc(shopName())}</b><span style="margin-inline-start:auto;font-size:11px;opacity:.5" dir="ltr">/c/${(S.cards.find(k=>k.cid===id)||{token:''}).token.slice(0,8)}…</span></div>
+  <div class="face"><div style="font-size:13px;color:var(--mute)">${d.yourCard}</div><h2 style="font-size:32px;margin-top:2px">${esc(c.name.split(' ')[0])}</h2>
+  <div style="margin-top:20px">${stampRow(c.stamps,req)}</div><div class="prog"><i style="width:${f/req*100}%"></i></div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:14px"><b>${d.of(f,req)}</b><span style="color:var(--mute)">${esc(L==='ar'?S.lp.reward_ar:S.lp.reward)}</span></div>
+  <p style="border-radius:12px;padding:10px 12px;font-size:14px;margin:14px 0 0;${ready?'background:var(--cu);color:#fff;font-weight:600':'background:#14130F0d;color:var(--mute)'}">${ready?d.freeReady:d.rem(req-c.stamps)}</p></div>
+  <div style="margin-top:12px;background:#229ED9;color:#fff;border-radius:18px;padding:14px;text-align:center;font-weight:600">${d.tgC}</div>
+  <div class="face" style="margin-top:12px"><b>${d.referT}</b><p style="font-size:14px;color:var(--mute);margin:6px 0 10px">${d.referB(S.lp.bonus,c.code)}</p><div style="display:flex;justify-content:space-between;align-items:center"><span class="code">${c.code}</span><span style="font-size:14px;color:var(--mute)">✓ ${q}</span></div></div>
+  <div class="face" style="margin-top:12px"><b>${d.hist}</b>${hist.map(v=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #14130F12;font-size:14px"><span>${v.src==='referral_bonus'?d.bonusV:d.visit}</span><span style="color:var(--mute)">${fmtD(v.at)} · +${v.n}</span></div>`).join('')||`<p style="font-size:14px;color:var(--mute)">${d.none}</p>`}</div></div>`;
+}
+
+/* ---------- admin ---------- */
+function admin(){
+  const d=t();S.shops[0].status=S.shop.status;
+  const act=S.shops.filter(s=>s.status==='active');
+  const st=[[d.tShops,num(S.shops.length)],[d.tActive,num(act.length),'var(--mint)'],[d.mrr,egp(act.reduce((a,s)=>a+s.amt,0)),'var(--cu)'],[d.sCus,num(S.customers.length+212)],[d.tScans,num(S.visits.length+1480)],[d.sRed,num(S.redemptions.length+164)]];
+  return `<h1 style="font-size:36px;margin-bottom:14px">${d.tabs[3]}</h1><div class="grid">${st.map(([l,v,c])=>`<div class="card stat" style="--c:${c||'var(--tx)'}"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+  <h2 style="font-size:24px;margin:24px 0 10px">${d.shops}</h2><div class="card"><table class="stack"><thead><tr><th>${d.name}</th><th>${d.status}</th><th>Plan</th><th></th></tr></thead><tbody>${S.shops.map((s,i)=>`<tr><td><b>${esc(s.name)}</b><br><small style="color:var(--sub)">${esc(s.city)}</small></td><td><span class="chip" style="background:${s.status==='active'?'var(--mint1)':'var(--rose1)'};color:${s.status==='active'?'var(--mint)':'var(--rose)'}">${s.status}</span></td><td>${s.plan} · ${egp(s.amt)}</td><td><button class="btn-out" style="min-height:36px;font-size:13px" data-shop="${i}">${s.status==='active'?d.suspend:d.activate}</button></td></tr>`).join('')}</tbody></table>
+  <p style="font-size:13px;color:var(--sub)">${L==='ar'?'جرّب إيقاف «Cut Lab» ثم ارجع للماسح: سيتم رفض إضافة الأختام.':'Try suspending “Cut Lab”, then go back to the Scanner: stamping is refused.'}</p></div>
+  <h2 style="font-size:24px;margin:24px 0 10px">${d.plans}</h2><div class="grid">${S.plans.map((p,i)=>`<div class="card"><b>${L==='ar'?p.name_ar:p.name}</b><label>${d.price}</label><input type="number" data-plan="${i}" data-f="price" value="${p.price}"><label>${d.setup}</label><input type="number" data-plan="${i}" data-f="setup" value="${p.setup}"></div>`).join('')}</div>
+  <p style="font-size:12px;color:var(--sub);margin-top:18px">${d.sample}</p>`;
+}
+
+/* ---------- render & events ---------- */
+const $=id=>document.getElementById(id);
+function render(){
+  const d=t();document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
+  $('lang').textContent=d.lang;$('reset').textContent=d.reset;$('note').textContent=d.note;
+  $('tabs').innerHTML=d.tabs.map((x,i)=>`<button role="tab" aria-selected="${i===tab}" data-tab="${i}">${x}</button>`).join('');
+  $('app').innerHTML=[scanner,dash,custPage,admin][tab]();persist();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+  if(b.id==='lang'){L=L==='ar'?'en':'ar';return render()}
+  if(b.id==='reset'){S=seed();sc={unlocked:false,pin:'',view:'scan'};return render()}
+  if(ds.tab){tab=+ds.tab;return render()}
+  if(ds.sub){dsub=ds.sub;return render()}
+  if(ds.pin){sc.err='';sc.pin=ds.pin==='⌫'?sc.pin.slice(0,-1):(sc.pin+ds.pin).slice(0,4);
+    if(sc.pin.length===4){if(sc.pin==='1234'){sc.unlocked=true}else{sc.err=t().pinWrong;try{navigator.vibrate?.([60,40,60])}catch(_){} }sc.pin=''}return render()}
+  if(ds.scan){scanToken(ds.scan);return render()}
+  if(ds.open){sc.view='cust';sc.cid=ds.open;sc.flash=null;sc.err='';sc.results=null;return render()}
+  if(ds.deact){const k=S.cards.find(x=>x.id==ds.deact);k.status='deactivated';return render()}
+  if(ds.shop){const s=S.shops[+ds.shop];s.status=s.status==='active'?'suspended':'active';if(+ds.shop===0)S.shop.status=s.status;return render()}
+  const a=ds.act;
+  if(a==='lock'){sc.unlocked=false;return render()}
+  if(a==='back'){sc.view='scan';sc.err='';sc.flash=null;return render()}
+  if(a==='newreg'){sc.view='reg';sc.card=null;sc.err='';return render()}
+  if(a==='stamp'){try{addStamp(sc.cid);sc.flash='s';sc.err=''}catch(x){sc.err=x}return render()}
+  if(a==='redeem'){try{redeem(sc.cid);sc.flash='r';sc.err=''}catch(x){sc.err=x}return render()}
+  if(a==='remind'){const n=reminders();render();$('rok').textContent=t().remDone(n);return}
+});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+  if(f.id==='sf'){const q=$('sq').value.trim().toUpperCase();if(q.length<2)return;const p=normPhone(q);
+    const k=S.cards.find(x=>x.serial===q||x.serial==='BL-'+q.replace(/\D/g,'').padStart(5,'0'));
+    sc.results=S.customers.filter(c=>c.name.toUpperCase().includes(q)||c.code===q||(p&&c.phone===p)||c.phone.endsWith(q)||(k&&k.cid===c.id));const v=$('sq').value;render();$('sq').value=v}
+  if(f.id==='rf'){try{const c=register($('rn').value,$('rp').value,sc.card,$('rr').value);sc.view='cust';sc.cid=c.id;sc.flash=null;sc.err=''}catch(x){sc.err=x;const keep=[$('rn').value,$('rp').value,$('rr').value];render();[$('rn').value,$('rp').value,$('rr').value]=keep;return}render()}
+  if(f.id==='gf'){const n=Math.max(1,Math.min(24,+$('gq').value||1));for(let i=0;i<n;i++)S.cards.push({id:Date.now()+i,token:tok(),serial:'BL-'+String(++S.serial).padStart(5,'0'),status:'unassigned',cid:null});render()}
+  if(f.id==='lf'){S.lp.req=Math.max(1,Math.min(50,+$('l1').value||5));S.lp.bonus=Math.max(0,Math.min(10,+$('l2').value||0));S.lp.dup=Math.max(0,+$('l3').value||0);if(L==='ar')S.lp.reward_ar=$('l4').value;else S.lp.reward=$('l4').value;render();$('lok').textContent='✓ '+t().saved}
+  if(f.id==='tf'){const p=normPhone($('tp').value);if(!p){$('terr').textContent=t().e.phone;return}S.team.push({name:$('tn').value.trim(),phone:p,role:$('tr').value});render()}
+});
+document.addEventListener('change',e=>{const el=e.target;
+  if(el.id==='pc'){S.seenCust=el.value;render()}
+  if(el.id==='wa'){S.wa=el.checked;persist()}
+  if(el.dataset.plan){S.plans[+el.dataset.plan][el.dataset.f]=+el.value;persist()}
+  if(el.id==='photo'&&el.files[0]){const img=new Image();img.onload=()=>{const cv=document.createElement('canvas');const sc2=Math.min(1,1200/Math.max(img.width,img.height));cv.width=img.width*sc2;cv.height=img.height*sc2;const x=cv.getContext('2d');x.drawImage(img,0,0,cv.width,cv.height);
+      const data=x.getImageData(0,0,cv.width,cv.height);const r=window.jsQR&&jsQR(data.data,cv.width,cv.height,{inversionAttempts:'attemptBoth'});
+      if(r&&r.data)scanToken(r.data);else{sc.view='err';sc.err=t().e.noqr}render()};img.src=URL.createObjectURL(el.files[0])}
+});
+load();render();
+}
+</script>
+</body>
+</html>

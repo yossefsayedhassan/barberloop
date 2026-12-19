@@ -1,0 +1,27 @@
+# Supabase CLI config (local dev: `supabase start`)
+project_id = "barberloop"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["https://*.vercel.app"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+template = "BarberLoop code: {{ .Code }}"
+max_frequency = "60s"
+
+# Local testing without an SMS provider: these numbers always accept the fixed OTP.
+[auth.sms.test_otp]
+201000000001 = "123456"
+201000000002 = "123456"

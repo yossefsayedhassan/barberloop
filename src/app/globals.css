@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-plex-arabic: 'IBM Plex Sans Arabic';
+  --font-fraunces: 'Fraunces Variable';
+  color-scheme: light;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-bone text-ink antialiased; font-feature-settings: 'ss01'; }
+  [dir='rtl'] .flip-rtl { transform: scaleX(-1); }
+  input, select, textarea { font-size: 16px; } /* prevents iOS zoom on focus */
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-11 font-medium transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn bg-ink text-bone hover:bg-ink-800; }
+  .btn-copper { @apply btn bg-copper text-white hover:bg-copper-600 shadow-lift; }
+  .btn-ghost { @apply btn bg-transparent text-ink hover:bg-bone-200; }
+  .btn-outline { @apply btn border border-ink/15 bg-white/60 hover:bg-white; }
+  .btn-danger { @apply btn bg-rose text-white; }
+  .field { @apply w-full h-12 rounded-xl border border-ink/15 bg-white px-4 outline-none transition focus:border-copper focus:ring-4 focus:ring-copper/15; }
+  .label { @apply block text-sm font-medium text-ink-500 mb-1.5; }
+  .card { @apply rounded-xl2 bg-white shadow-card border border-ink/5; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .eyebrow { @apply text-[11px] uppercase tracking-[.18em] text-ink-500; }
+  [dir='rtl'] .eyebrow { @apply tracking-normal text-xs; }
+  .table { @apply w-full text-sm; }
+  .table th { @apply text-start font-medium text-ink-500 py-3 px-4 border-b border-ink/5; }
+  .table td { @apply py-3 px-4 border-b border-ink/5; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}

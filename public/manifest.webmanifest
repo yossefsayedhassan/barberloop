@@ -1,0 +1,12 @@
+{
+  "name": "BarberLoop",
+  "short_name": "BarberLoop",
+  "description": "QR loyalty scanner for barbershops",
+  "start_url": "/scanner",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14130F",
+  "theme_color": "#14130F",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
